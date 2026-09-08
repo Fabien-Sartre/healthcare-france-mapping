@@ -39,16 +39,16 @@ async function initPopulationMap() {
     const maxPop = pts.reduce((m, p) => Math.max(m, p[2]), 1);
 
     // colour: population quantile (rank) so the ramp spreads evenly across the
-    // skewed distribution — rural teal, towns amber, cities red
+    // skewed distribution
     const sorted = pts.map(p => p[2]).sort((a, b) => a - b);
     const quantile = v => {
         let lo = 0, hi = sorted.length;
         while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < v) lo = m + 1; else hi = m; }
         return lo / sorted.length;
     };
-    // height: linear, strictly proportional to inhabitants (as the page copy
-    // states) — Paris renders its true 2.6× ratio over Lyon; rural texture is
-    // carried by colour. Heavily exaggerated scale: at national zoom
+    // height: linear, proportional to inhabitants (as the page copy states),
+    // so Paris keeps its 2.6× ratio over Lyon; variation between low-population
+    // cells is carried by colour. Exaggerated scale: at national zoom
     // (~3 km/px) the tallest column is ~200 km.
     const elevationScale = 200000 / maxPop;
 

@@ -1,12 +1,12 @@
 # Accès aux soins en France
 
-Interactive map of healthcare access in France, built entirely from open government data. It answers one question, for any of 14 health professions:
+Interactive map of healthcare access in France, built from open government data. It answers one question, for any of 14 health professions:
 
 > Where is access to a doctor / dentist / physiotherapist / … the weakest, and where would a new practitioner serve the most under-served residents?
 
 **Live site:** https://fabien-sartre.github.io/healthcare-france-mapping/
 
-The site is fully static — all analysis is precomputed offline and served as JSON from GitHub Pages. No backend, no API keys.
+The site is static: the analysis is precomputed offline and served as JSON from GitHub Pages, without a backend or API keys.
 
 ## What it does
 

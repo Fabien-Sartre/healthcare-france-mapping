@@ -1,7 +1,7 @@
 /* ============================================================
-   Accès aux soins · France — Design system
-   "Diagnostic du territoire" : blanc clinique, vert santé,
-   corail d'alerte. Système typographique sobre (Hanken Grotesk).
+   Accès aux soins · France — feuille de style
+   Palette : blanc, vert #1E4B3A, corail d'alerte #DB5A4B.
+   Typographie : Hanken Grotesk.
    ============================================================ */
 
 @font-face { font-family:'Hanken'; src:url('../fonts/hanken-400.woff2') format('woff2'); font-weight:400; font-display:swap; }
@@ -49,7 +49,7 @@ body {
 
 a { color: var(--forest); }
 
-/* ---- signature : croix-locateur (croix = soin à ajouter ici) ---- */
+/* ---- croix du logo ---- */
 .cross { display:inline-block; position:relative; width:1em; height:1em; vertical-align:-0.12em; }
 .cross::before, .cross::after { content:''; position:absolute; background:currentColor; }
 .cross::before { left:42%; top:0; width:16%; height:100%; }

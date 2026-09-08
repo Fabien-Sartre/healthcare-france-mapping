@@ -42,8 +42,6 @@ Thumbs.db
 CLAUDE.md
 .claude/
 
-# Streamlit
-.streamlit/secrets.toml
 
 # uv
 uv.lock

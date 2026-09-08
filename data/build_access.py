@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-Build the "where should the next practitioner set up?" analysis layer.
-
-Reworks the descriptive atlas into a decision tool. It answers one question,
+Build the "where should the next practitioner set up?" analysis layer,
 for any of 14 health professions:
 
-    Where is access to a [doctor / physio / dentist / ...] the worst,
-    and where would a new practitioner serve the most under-served people?
+    Where is access to a [doctor / physio / dentist / ...] the weakest,
+    and where would a new practitioner serve the most residents living
+    in a low-density area?
 
-The binding constraint in France is not raw distance to *a* practitioner
-(almost everyone is near one) but local DENSITY per capita -- the "medical
-desert" / accessibility problem. So for every populated location we measure,
-within a local travel basin (a straight-line catchment used as an honest,
-reproducible proxy for a ~15 min drive), the number of practitioners per 100k
-residents, and compare it to the national average.
+The indicator is local density per capita. Distance to the nearest practitioner
+discriminates poorly in France, where almost everyone is close to one. So for
+every populated location we measure, within a local travel basin (a
+straight-line catchment used as a reproducible proxy for a ~15 min drive), the
+number of practitioners per 100k residents, and compare it to the national
+average.
 
-Two rankings of candidate sites, in plain language:
-  - "Le plus d'habitants concernés"  -> basins where the most under-served
-     residents live (tends to surface peri-urban rings).
-  - "Accès le plus difficile"        -> basins with the fewest practitioners
-     per resident (tends to surface rural areas).
+Two rankings of candidate sites:
+  - "Le plus d'habitants en faible densité" -> basins where the most residents
+     below the threshold live (tends to surface peri-urban rings).
+  - "Densité la plus faible"                -> basins with the fewest
+     practitioners per resident (tends to surface rural areas).
 
 Note: counts come from the public RPPS export at the *profession* level
 (e.g. "Médecin" lumps GPs + specialists). The local-vs-national comparison is
@@ -45,7 +44,7 @@ import numpy as np
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "docs" / "data"
 
-# --- Analysis parameters (defensible, documented) ---------------------------
+# --- Analysis parameters ----------------------------------------------------
 CATCHMENT_RADIUS_KM = 15.0   # local travel basin (proxy for ~15 min drive)
 UNDERSERVED_RATIO = 0.70     # under-served = local density < 70% of national average
 TOP_N_BASINS = 15
@@ -256,11 +255,11 @@ def main():
         print(f"{prof[:25]:<26}{o['national_density']:>10.1f}"
               f"{o['underserved_pop']:>14,}{o['underserved_pct']:>6.1f}%")
 
-    print("\n=== MEDECIN - 'Le plus d'habitants concernes' (top 8) ===")
+    print("\n=== MEDECIN - 'Le plus d'habitants en faible densite' (top 8) ===")
     for i, b in enumerate(basins["Médecin"]["by_population"][:8], 1):
         print(f"{i:>2}  {b['name'][:24]:<25} {b['dn'][:18]:<19} "
-              f"pop~{b['catchment_pop']:>9,}  sous-dotes~{b['underserved_pop']:>9,}")
-    print("\n=== MEDECIN - 'Acces le plus difficile' (top 8) ===")
+              f"pop~{b['catchment_pop']:>9,}  faible-densite~{b['underserved_pop']:>9,}")
+    print("\n=== MEDECIN - 'Densite la plus faible' (top 8) ===")
     for i, b in enumerate(basins["Médecin"]["by_scarcity"][:8], 1):
         d = b["density"] or 0
         print(f"{i:>2}  {b['name'][:24]:<25} {b['dn'][:18]:<19} "

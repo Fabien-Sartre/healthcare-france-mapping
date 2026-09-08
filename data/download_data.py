@@ -153,7 +153,7 @@ def _download_insee_iris_population() -> pd.DataFrame:
     return result
 
 
-HEX_RADIUS_M = 5000  # must match the HexagonLayer radius in the Streamlit page
+HEX_RADIUS_M = 5000  # hex tiling radius of the population grid, in metres
 
 
 def download_iris(communes_df: pd.DataFrame) -> pd.DataFrame:
@@ -798,7 +798,7 @@ def main():
     print()
     print("=" * 60)
     print("Done! Data saved in:", PROCESSED_DIR)
-    print("You can now run:  streamlit run app/🏠_Accueil.py")
+    print("Next:  python data/export_static.py")
     print("=" * 60)
 
 

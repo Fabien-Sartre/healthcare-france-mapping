@@ -191,8 +191,8 @@ function computeSite() {
 function cmpSentence(vsNat) {
     if (!vsNat) return '';
     const x = n => n.toFixed(1).replace('.', ',');
-    if (vsNat >= 1.15) return `Soit ${x(vsNat)}× plus d'habitants par praticien qu'en moyenne nationale : offre tendue.`;
-    if (vsNat <= 0.85) return `Soit ${x(1 / vsNat)}× moins d'habitants par praticien qu'en moyenne nationale : offre dense.`;
+    if (vsNat >= 1.15) return `Soit ${x(vsNat)}× plus d'habitants par praticien qu'en moyenne nationale.`;
+    if (vsNat <= 0.85) return `Soit ${x(1 / vsNat)}× moins d'habitants par praticien qu'en moyenne nationale.`;
     return `Proche de la moyenne nationale.`;
 }
 
