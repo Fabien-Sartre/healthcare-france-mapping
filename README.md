@@ -1,81 +1,63 @@
-# Accès aux soins en France
+# Carte statistique de la France
 
-Interactive map of healthcare access in France, built from open government data. It answers one question, for any of 14 health professions:
+France cut into its 49,363 IRIS (INSEE's sub-municipal units: a neighbourhood of about 2,000 residents in cities, the whole commune elsewhere), with 82 open-data indicators and a correlation finder.
 
-> Where is access to a doctor / dentist / physiotherapist / … the weakest, and where would a new practitioner serve the most under-served residents?
+Pick an indicator: the map shows where it is high, and a list shows which other indicators vary with it from one IRIS to the next, raw or at equal population density. Pick a second one to get the scatter plot.
 
 **Live site:** https://fabien-sartre.github.io/healthcare-france-mapping/
 
-The site is static: the analysis is precomputed offline and served as JSON from GitHub Pages, without a backend or API keys.
+The site is static: no backend, no API key. Geometry is one PMTiles file read by HTTP range requests; each indicator is one small binary file loaded on demand.
 
-## What it does
-
-- **Diagnostic** — for each populated grid cell, the local density of practitioners (per 100,000 residents within a 15 km catchment), compared to the national average of the profession. Basins are ranked two ways: most residents in low-density areas, and lowest density per resident. Each ranked basin shows how many practitioners are missing to bring it back above the low-density threshold. Clicking anywhere on the map studies that location: "1 practitioner per N residents" in the chosen radius, compared to the national and departmental averages, the number of practitioners missing, and the effect of one additional practitioner settling there.
-- **Population** — 3D view of where people live: the demand side that the supply has to cover.
-- **Offre de soins** — health facilities (FINESS), filterable by legal status and category.
-- **Méthode** — what is measured, and the stated limits of the approach.
-
-## Method
-
-For every population grid cell, practitioners of a given profession within a 15 km straight-line radius (a reproducible proxy for roughly 15 minutes of travel) are counted and divided by the population of the same radius, giving a local density per 100,000 residents. A zone is considered low-density ("faible densité") below 70 % of the profession's national average.
-
-The approach is inspired by the DREES APL indicator (accessibilité potentielle localisée) without substituting for it. Known limits, also stated on the site: straight-line distance ignores the road network; RPPS counts practitioners without weighting by activity; professions are counted at the profession level (e.g. "Médecin" includes both GPs and specialists — consistent on both sides of the comparison).
-
-## Architecture
+## How it works
 
 ```
-data/download_data.py   downloads ~200 MB of open data (RPPS, INSEE, FINESS)
-        │                and writes data/processed/*.parquet   (gitignored)
-        ▼
-data/export_static.py   converts parquet → compact JSON for the browser
-        ▼
-data/build_access.py    computes the analysis layers: local density per point,
-        │                ranked priority basins, headline KPIs per profession
-        ▼
-docs/                   static site (vanilla JS, deck.gl + MapLibre GL),
-                         published with GitHub Pages
+data/download_iris.py     fetches the sources into data/raw/iris/ (about 1.5 GB, gitignored)
+data/build_tiles.py       IRIS contours -> docs/data/iris.pmtiles (vector tiles, zoom 4 to 10)
+data/build_indicators.py  census, income and facilities -> docs/data/indicators/*.bin,
+                          catalog.json (labels, units, class breaks) and correlations.json
+docs/                     the site: MapLibre GL + PMTiles, plain JS, no build step
+serve.py                  local server with HTTP range support
 ```
 
-The heavy work (pairwise haversine over every population point × commune, for 14 professions) is vectorised with NumPy and runs in minutes; the browser only renders precomputed JSON.
+The join between geometry and data is positional: every polygon in the tiles carries `idx`, its rank in the sorted list of IRIS codes, and every indicator file is a float32 array in that same order (NaN = no data). Switching indicator only recolours the polygons already on screen.
 
-## Data sources
+**Adding an indicator** means adding one row to the declarative table in `data/build_indicators.py` (id, label, theme, group, unit, numerator, denominator) and re-running it. The catalogue, class breaks and correlations follow.
 
-| Source | Use |
-|--------|-----|
-| [RPPS / Annuaire santé](https://www.data.gouv.fr/fr/datasets/annuaire-sante-professionnels-de-sante/) (data.gouv.fr) | Registered health professionals, by commune and profession |
-| INSEE via [geo.api.gouv.fr](https://geo.api.gouv.fr) | Commune reference, coordinates, population |
-| [FINESS](https://www.data.gouv.fr/) (data.gouv.fr) | Health facilities |
-| IGN / [france-geojson](https://github.com/gregoiredavid/france-geojson) | Administrative boundaries |
+## Correlations
 
-All data is open and regularly updated by French public services. Scope: France métropolitaine.
+Spearman rank correlations over the IRIS that have both values, computed once in the pipeline. "À densité égale" is the partial rank correlation controlling for population density: without it, almost every pair reduces to city versus countryside. Indicators that are mechanically linked (two age shares, two income measures) share a `group` and are never listed against each other.
+
+These are correlations between areas. They say nothing about individuals, and nothing about causes.
+
+## Data
+
+| Source | Vintage | Use |
+|--------|---------|-----|
+| [Contours IRIS](https://geoservices.ign.fr/contoursiris) (IGN, INSEE) | geography 2025 | polygons |
+| Recensement de la population, IRIS files (INSEE) | 2023 | population, age, households, employment, education, commuting, housing |
+| Filosofi, IRIS files (INSEE) | 2021 | income, poverty, inequality |
+| Base permanente des équipements (INSEE) | 2025 | health professionals, shops, services, sport and culture |
+
+All under Licence Ouverte 2.0. Known limits, also stated on the site:
+
+- Income is only published for communes of 5,000 residents or more: 29 % of IRIS, 57 % of the population.
+- Facilities are counted per 10,000 residents, so sparsely inhabited town centres and business parks show extreme values.
+- A rate is not computed on fewer than 50 people or dwellings; facility ratios need at least 200 residents.
+- Mayotte, Saint-Martin, Saint-Barthélemy and Saint-Pierre-et-Miquelon have contours but no census data.
 
 ## Run locally
 
-View the site (the analysis JSON is committed, nothing to build):
-
 ```bash
-python -m http.server 8000 --directory docs
+python serve.py            # http://localhost:8000
 ```
 
-Rebuild the data from scratch:
+`python -m http.server` will not work: it does not support the range requests PMTiles needs.
+
+Rebuild the data:
 
 ```bash
 uv sync
-python data/download_data.py    # ~200 MB download → data/processed/
-python data/export_static.py    # parquet → docs/data/*.json
-python data/build_access.py     # analysis layers → docs/data/*.json
-```
-
-## Project structure
-
-```
-├── data/
-│   ├── download_data.py    # fetch raw open data → parquet (gitignored)
-│   ├── export_static.py    # parquet → compact JSON for the site
-│   └── build_access.py     # density analysis, priority basins, KPIs
-├── docs/                   # static site, served by GitHub Pages
-│   ├── index.html
-│   ├── js/                 # app shell + one module per view
-│   ├── css/
-│   └── data/               # precomputed JSON consumed by the site
+uv run python data/download_iris.py      # skips files already present
+uv run python data/build_tiles.py        # about 1 min
+uv run python data/build_indicators.py   # about 1 min, asserts national totals
 ```
